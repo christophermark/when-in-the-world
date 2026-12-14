@@ -12,18 +12,40 @@ extension Color {
 struct Landscape: View {
     let hour: Int
     var night: Bool { !(6..<19).contains(hour) }
-    var twilight: Bool { hour < 9 || hour >= 16 }
+    private var dawn: Bool { (6..<9).contains(hour) }
+    private var dusk: Bool { (16..<19).contains(hour) }
 
     var body: some View {
         let colors = night ? [0x162345,0x405799,0x9192CF,0x5969AA,0x384E88,0x233969,0x142849]
-            : twilight ? [0xFFDAAD,0xFFB38A,0xFFF0BD,0xEC9974,0xCD7061,0x994955,0x633748]
+            : dawn ? [0xDCDCF8,0xF4DDEA,0xFFF1CF,0xB4ADC8,0x969FBC,0x6B85A0,0x425E78]
+            : dusk ? [0xFFD9B0,0xF6A187,0xFFC266,0xCE726F,0xA6546A,0x723D60,0x462E4D]
             : [0xC0E8EF,0xE0F4ED,0xFFF1C1,0x86C5C2,0x589F9F,0x317880,0x18505D]
         Canvas { context, size in
             let w = size.width, h = size.height
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
                 Gradient(colors: colors.prefix(3).map(Color.init(hex:))),
-                startPoint: .zero, endPoint: CGPoint(x: w * 0.36, y: h)))
-            let center = CGPoint(x: w * 0.8, y: h * 0.35)
+                startPoint: .zero, endPoint: CGPoint(x: w * (dusk ? 0.8 : 0.36), y: h)))
+            let center = CGPoint(
+                x: w * (dawn ? 0.76 : 0.8),
+                y: h * (dawn ? 0.43 : dusk ? 0.50 : 0.35)
+            )
+            if dusk {
+                let clouds: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+                    (0.55, 0.16, 0.37, 0.024),
+                    (0.68, 0.23, 0.28, 0.018),
+                    (0.57, 0.30, 0.22, 0.015)
+                ]
+                for (x, y, length, depth) in clouds {
+                    let start = CGPoint(x: w * x, y: h * y)
+                    let end = CGPoint(x: w * (x + length), y: h * (y + 0.028))
+                    let middle = w * (x + length * 0.53)
+                    var cloud = Path()
+                    cloud.move(to: start)
+                    cloud.addQuadCurve(to: end, control: CGPoint(x: middle, y: h * (y - depth)))
+                    cloud.addQuadCurve(to: start, control: CGPoint(x: middle, y: h * (y + depth * 2.1)))
+                    context.fill(cloud, with: .color(Color(hex: 0xB86078).opacity(0.47)))
+                }
+            }
             func disc(_ r: CGFloat) -> Path {
                 Path(ellipseIn: CGRect(x: center.x-r, y: center.y-r, width: 2*r, height: 2*r))
             }
@@ -41,7 +63,9 @@ struct Landscape: View {
                 moon.shading = .color(Color(hex: 0xFFF1C8))
                 context.draw(moon, in: CGRect(x: center.x-21,y: center.y-24,width: 46,height: 46))
             } else {
-                context.fill(disc(26), with: .color(Color(hex: twilight ? 0xFFF6D2 : 0xFFBD45)))
+                let radius: CGFloat = dawn ? 22 : dusk ? 31 : 26
+                let sun = Color(hex: dawn ? 0xFFF5D5 : dusk ? 0xFFB54F : 0xFFBD45)
+                context.fill(disc(radius), with: .color(sun))
             }
             let ridges: [[CGFloat]] = [
                 [1,1,1,0.96,0.98,0.94,0.8,0.65,0.46,0.62,0.4],
@@ -61,6 +85,14 @@ struct Landscape: View {
                 }
                 path.addLine(to: CGPoint(x: w, y: h))
                 context.fill(path, with: .color(Color(hex: colors[layer+3])))
+                if dawn && layer < 3 {
+                    let y = h * (0.64 + CGFloat(layer) * 0.075)
+                    let x = w * (0.52 + CGFloat(layer) * 0.04)
+                    let mist = Path(ellipseIn: CGRect(x: x, y: y, width: w * 0.48, height: h * 0.027))
+                    var fog = context
+                    fog.addFilter(.blur(radius: 4))
+                    fog.fill(mist, with: .color(Color(hex: 0xFFF4F3).opacity(0.64)))
+                }
             }
             for i in 0..<24 {
                 let x = w * (0.7 + CGFloat(i)*0.013)
