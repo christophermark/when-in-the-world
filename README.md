@@ -8,7 +8,8 @@ A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iO
 
 - Tap either time to set the local date and time for that person. Both clocks remember the selected meeting across app and phone restarts. Tap **Now** to clear it and stay on live time.
 - The calendar and arrows follow the upper clock. Swap the clocks to change that reference. Each card shows its own date and UTC offset. A yellow +1 day or −1 day badge flags a date change relative to the upper clock.
-- Tap either clock’s zone name → **Add city**, type a city such as Chengdu, and choose the matching region. This saves the city and immediately sets that clock. **Settings → Add city or time zone** adds a city to the shortlist without switching clocks.
+- Tap either clock’s zone name → **Add city or country**, type a city such as Chengdu, and choose the matching region. This saves the city and immediately sets that clock. **Settings → Add city or country** adds a city to the shortlist without switching clocks.
+- Search by country name or two-letter code. A single listed IANA zone lets you pick the country directly. Expand countries like Australia or the United States to choose a region. A country and its cities can be saved separately, even if their clocks agree.
 - Tap a zone name to change it. Picking the other clock’s zone swaps the two. The location arrow marks the device time zone.
 - When the phone is on Swiss or Japanese time, the other clock defaults to U.S. Pacific. Elsewhere it defaults to Switzerland. A manual selection takes precedence, and removed zones stay off the shortlist.
 - **Copy both times** puts both dated times on the clipboard. Paste into WhatsApp or any chat.
@@ -16,7 +17,7 @@ A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iO
 
 The defaults are U.S. Pacific (Los Angeles), Mountain (Denver), Central (Chicago), Eastern (New York), Switzerland (Zurich), and Japan (Tokyo). Choose Phoenix separately for Arizona time. The landscapes illustrate clock hours and do not calculate sunrise or sunset.
 
-Both clocks share one instant. Foundation supplies the IANA rules for that instant on the device. Local edits round-trip through the offsets around the selected date. Missing times are rejected and repeated times offer both offsets. Country labels come from a public-domain tzdb snapshot, refreshed with `scripts/countries`.
+Both clocks share one instant. Foundation supplies the IANA rules for that instant on the device. Local edits round-trip through the offsets around the selected date. Missing times are rejected and repeated times offer both offsets. Country search and labels use a public-domain tzdb snapshot, refreshed with `scripts/countries`.
 
 ## Offline city search
 
@@ -39,7 +40,7 @@ The first invocation saves those identifiers under ignored `.build/`. The script
 
 ## Tests
 
-Run `scripts/test` for the Foundation conversion suite. Select an English-language iPhone simulator in Xcode and press Command-U for the edit, copy and settings persistence test.
+Run `scripts/test` for the offline time, city, country and proposal checks. Run `scripts/test-ui` or press Command-U in Xcode to exercise both clocks, calendar navigation, daylight saving gaps and overlaps, date badges, swaps, copy confirmation, saved settings and search on a simulator. Set `SIMULATOR_ID` to choose a specific iPhone. Tests use isolated preferences in Debug. GitHub Actions runs both suites on pull requests and main before the unsigned release build.
 
 ## Upload to TestFlight from this Mac
 

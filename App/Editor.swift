@@ -94,8 +94,8 @@ struct SettingsView: View {
                         }.accessibilityLabel("Remove " + PlaceSearch.label(id))
                     }
                     NavigationLink {
-                        PlaceSearch(saved: $saved) { _ in }
-                    } label: { Label("Add city or time zone", systemImage: "plus") }
+                        PlaceSearch(saved: $saved, selecting: false) { _ in }
+                    } label: { Label("Add city or country", systemImage: "plus") }
                 } header: { Text("Shortlist") } footer: {
                     Text("Your local zone appears once in the picker, even if it’s saved here.")
                 }
@@ -108,12 +108,14 @@ struct SettingsView: View {
 
 struct PlaceSearch: View {
     @Binding var saved: String
+    let selecting: Bool
     let onAdd: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var cities: [City] = []
     private static let all = Array(Set(TimeZone.knownTimeZoneIdentifiers + Meeting.defaults + ["UTC"])).sorted()
     static func label(_ id: String) -> String {
+        if let country = Country.saved(id) { return country.name }
         if let city = City(id) { return city.label }
         if Meeting.defaults.prefix(4).contains(id) {
             return Meeting.place(id, short: true) + " · " + Meeting.city(id)
@@ -122,18 +124,44 @@ struct PlaceSearch: View {
     }
 
     private func add(_ id: String) {
-        saved = saved.isEmpty ? id : saved + "," + id
+        if !saved.split(separator: ",").contains(Substring(id)) {
+            saved = saved.isEmpty ? id : saved + "," + id
+        }
         onAdd(id)
         dismiss()
+    }
+
+    private func option(_ id: String, saved: Bool) -> some View {
+        Button { add(id) } label: {
+            Label(Self.label(id), systemImage: saved ? "checkmark" : "plus.circle")
+        }.disabled(saved && !selecting)
     }
 
     var body: some View {
         let ids = Set(saved.split(separator: ",").map(String.init))
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let countries = Array(Country.search(term).prefix(6))
+        let regionalIDs = Set(countries.flatMap(\.zones))
         let zones = Self.all.filter {
-            !ids.contains($0) && (term.isEmpty || (Self.label($0) + " " + $0).localizedStandardContains(term))
+            !ids.contains($0) && !regionalIDs.contains($0) &&
+                (term.isEmpty || (Meeting.city($0) + " " + $0).localizedStandardContains(term))
         }
         List {
+            if !countries.isEmpty {
+                Section("Countries") {
+                    ForEach(countries) { country in
+                        if let id = country.savedID {
+                            option(id, saved: ids.contains(id))
+                        } else {
+                            DisclosureGroup(country.name) {
+                                ForEach(country.zones, id: \.self) { id in
+                                    option(id, saved: ids.contains(id))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if !cities.isEmpty {
                 Section("Cities") {
                     ForEach(cities) { city in
@@ -148,7 +176,7 @@ struct PlaceSearch: View {
                                 Image(systemName: added ? "checkmark" : "plus.circle")
                             }
                         }
-                        .disabled(added)
+                        .disabled(added && !selecting)
                         .accessibilityLabel(city.label + (added ? ", saved" : ""))
                     }
                 }
@@ -156,11 +184,11 @@ struct PlaceSearch: View {
             if !zones.isEmpty {
                 Section("Time zones") {
                     ForEach(zones, id: \.self) { id in
-                        Button { add(id) } label: { Label(Self.label(id), systemImage: "plus.circle") }
+                        option(id, saved: false)
                     }
                 }
             }
-            if cities.isEmpty && zones.isEmpty {
+            if countries.isEmpty && cities.isEmpty && zones.isEmpty {
                 ContentUnavailableView.search(text: term)
             }
             Section {
@@ -168,9 +196,9 @@ struct PlaceSearch: View {
                 Link("Adapted under CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
             }.font(.footnote)
         }
-        .navigationTitle("Add city or time zone")
+        .navigationTitle("Add city or country")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search cities or regions")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "City, country, or time zone")
         .autocorrectionDisabled()
         .task(id: term) {
             cities = []

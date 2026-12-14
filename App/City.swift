@@ -63,3 +63,48 @@ struct CityDirectory {
         return results
     }
 }
+
+/// Use IANA's country assignments, never a snapshot of today's UTC offsets.
+struct Country: Identifiable {
+    let id: String
+    let name: String
+    let zones: [String]
+
+    static let all: [Country] = {
+        let grouped = Dictionary(grouping: Countries.regions.keys) { Countries.regions[$0]! }
+        return grouped.compactMap { code, identifiers -> Country? in
+            let zones = identifiers.filter { TimeZone(identifier: $0) != nil }.sorted()
+            guard !zones.isEmpty else { return nil }
+            let name = code == "CN" ? "China" : Locale(identifier: "en_US").localizedString(forRegionCode: code) ?? code
+            return Country(id: code, name: name, zones: zones)
+        }.sorted { $0.name < $1.name }
+    }()
+
+    // Preserve existing Switzerland and Japan selections and distinguish
+    // other countries from their representative city and raw zone entries.
+    var savedID: String? {
+        guard zones.count == 1 else { return nil }
+        return Meeting.names[zones[0]] == name ? zones[0] : "country:" + id
+    }
+
+    private static let byKey = Dictionary(uniqueKeysWithValues: all.compactMap { country in
+        country.savedID.map { ($0, country) }
+    })
+
+    static func saved(_ key: String) -> Country? { byKey[key] }
+
+    static func search(_ query: String) -> [Country] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return [] }
+        let alias = ["USA": "US", "UK": "GB", "UAE": "AE"]
+        let code = term.uppercased().replacingOccurrences(of: ".", with: "")
+        let exact = alias[code] ?? code
+        let options: String.CompareOptions = [.anchored, .caseInsensitive, .diacriticInsensitive]
+        return all.filter { $0.id == exact || $0.name.range(of: term, options: options) != nil }
+            .sorted { lhs, rhs in
+                let a = lhs.id == exact || lhs.name.localizedCaseInsensitiveCompare(term) == .orderedSame
+                let b = rhs.id == exact || rhs.name.localizedCaseInsensitiveCompare(term) == .orderedSame
+                return a == b ? lhs.name < rhs.name : a
+            }
+    }
+}

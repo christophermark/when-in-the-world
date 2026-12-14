@@ -17,10 +17,11 @@ jobs:
   check:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: scripts/test
+      - run: scripts/test-ui
       - run: xcodebuild -project World.xcodeproj -scheme World -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 
   release:
@@ -33,7 +34,7 @@ jobs:
     environment: ${{ inputs.store_build && 'app-store' || 'testflight' }}
     concurrency: ios-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: ruby/setup-ruby@v1

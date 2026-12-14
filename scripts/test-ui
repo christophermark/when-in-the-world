@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# Prefer a booted iPhone locally. Hosted runners start with shut-down devices.
+id=${SIMULATOR_ID:-}
+if [[ -z "$id" ]]; then
+  id=$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+choices = [(device["state"] == "Booted", int(runtime.split("iOS-")[1].split("-")[0]),
+            device["name"], device["udid"])
+           for runtime, devices in json.load(sys.stdin)["devices"].items()
+           if ".iOS-" in runtime for device in devices if device["name"].startswith("iPhone")]
+supported = [item for item in choices if item[1] >= 17]
+if not supported:
+    sys.exit("Install an iOS 17 or later iPhone simulator runtime in Xcode.")
+print(max(supported)[-1])
+')
+fi
+xcodebuild -project World.xcodeproj -scheme World -configuration Debug \
+  -destination "platform=iOS Simulator,id=$id" -derivedDataPath .build/UITests \
+  -parallel-testing-enabled NO -testLanguage en -testRegion US "$@" test

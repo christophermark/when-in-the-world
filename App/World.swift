@@ -3,9 +3,29 @@ import UIKit
 
 @main
 struct WorldApp: App {
+    #if DEBUG
+    // Simulator tests use independent preferences across launches.
+    private let preferences: UserDefaults = {
+        let env = ProcessInfo.processInfo.environment
+        guard env["PLANNER_UI_TEST"] == "1" else { return .standard }
+        let suite = "WorldUITests"
+        let store = UserDefaults(suiteName: suite)!
+        if env["RESET_PLANNER"] == "1" {
+            store.removePersistentDomain(forName: suite)
+            if let timestamp = env["TEST_MEETING"].flatMap(Double.init) {
+                store.set(timestamp, forKey: "meetingTimestamp")
+            }
+        }
+        return store
+    }()
+    #endif
+
     var body: some Scene {
         WindowGroup {
             Planner().preferredColorScheme(.light).tint(.ink)
+                #if DEBUG
+                .defaultAppStorage(preferences)
+                #endif
         }
     }
 }
@@ -32,7 +52,7 @@ struct Planner: View {
     @State private var warning = false
 
     private var ids: [String] {
-        saved.split(separator: ",").map(String.init).filter { City($0) != nil || TimeZone(identifier: $0) != nil }
+        saved.split(separator: ",").map(String.init).filter { Meeting.savedZone($0) != nil }
     }
 
     private var choices: [String] { [""] + ids.filter { $0 != local.identifier } }
@@ -45,11 +65,16 @@ struct Planner: View {
     }
     private func zone(_ id: String) -> TimeZone {
         guard choices.contains(id) else { return local }
-        return City(id)?.zone ?? TimeZone(identifier: id) ?? local
+        return Meeting.savedZone(id) ?? local
     }
 
     private func title(_ id: String) -> String {
-        City(id)?.name ?? Meeting.name(zone(id))
+        Meeting.savedTitle(id) ?? Meeting.name(local)
+    }
+
+    private func select(_ key: String, first: Bool) {
+        if key == (first ? bottom : top) { (top, bottom) = (bottom, top) }
+        else if first { top = key } else { bottom = key }
     }
 
     private func normalize() {
@@ -103,8 +128,8 @@ struct Planner: View {
                     SettingsView(saved: $saved, military: $military, local: local)
                 } else if item == .addTop || item == .addBottom {
                     NavigationStack {
-                        PlaceSearch(saved: $saved) { id in
-                            if item == .addTop { top = id } else { bottom = id }
+                        PlaceSearch(saved: $saved, selecting: true) { id in
+                            select(id == local.identifier ? "" : id, first: item == .addTop)
                         }
                         .toolbar { Button("Cancel") { sheet = nil } }
                     }
@@ -189,15 +214,14 @@ struct Planner: View {
                     ForEach(choices, id: \.self) { key in
                         let name = key.isEmpty ? "Local · " + Meeting.name(local) : (City(key)?.label ?? self.title(key))
                         Button {
-                            if key == (first ? bottom : top) { (top, bottom) = (bottom, top) }
-                            else if first { top = key } else { bottom = key }
+                            select(key, first: first)
                         } label: {
                             if key == id { Label(name, systemImage: "checkmark") }
                             else { Text(name) }
                         }
                     }
                     Divider()
-                    Button("Add city", systemImage: "plus") { sheet = first ? .addTop : .addBottom }
+                    Button("Add city or country", systemImage: "plus") { sheet = first ? .addTop : .addBottom }
                     Button("Manage time zones", systemImage: "gearshape") { sheet = .settings }
                 } label: {
                     HStack(spacing: 7) {

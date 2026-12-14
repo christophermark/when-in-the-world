@@ -7,6 +7,15 @@ enum Meeting {
         "Pacific", "Mountain", "Central", "Eastern", "Switzerland", "Japan"
     ]))
 
+    static func savedZone(_ key: String) -> TimeZone? {
+        if let city = City(key) { return city.zone }
+        return TimeZone(identifier: Country.saved(key)?.zones.first ?? key)
+    }
+
+    static func savedTitle(_ key: String) -> String? {
+        City(key)?.name ?? Country.saved(key)?.name ?? TimeZone(identifier: key).map(name)
+    }
+
     static func defaultPartner(local: String, top: String, choices: [String]) -> String {
         let preferred = ["Europe/Zurich", "Asia/Tokyo"].contains(local)
             ? "America/Los_Angeles" : "Europe/Zurich"

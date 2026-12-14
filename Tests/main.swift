@@ -52,3 +52,74 @@ precondition(directory.search("Zurich").first?.name == "Zürich")
 precondition(directory.search("Portland").filter { $0.name == "Portland" }.count > 1)
 precondition(directory.search("Beijing").first?.zone == chengdu.zone)
 print("City lookup checks passed")
+
+// Regional choices must never depend on whether two zones happen to agree today.
+for country in Country.all {
+    precondition(Country.search(country.name).contains { $0.id == country.id }, country.name)
+    precondition(Country.search(country.id).first?.id == country.id, country.id)
+    if country.zones.count == 1 {
+        let key = country.savedID!
+        precondition(!key.contains(",") && Meeting.savedTitle(key) == country.name, country.name)
+        precondition(Meeting.savedZone(key) == TimeZone(identifier: country.zones[0]))
+    } else {
+        precondition(country.savedID == nil)
+        for zone in country.zones {
+            precondition(Countries.regions[zone] == country.id && Meeting.savedZone(zone) != nil)
+        }
+    }
+}
+for (query, zone) in [("Switz", "Europe/Zurich"), ("Japan", "Asia/Tokyo"), (" india ", "Asia/Kolkata"), ("UK", "Europe/London")] {
+    let key = Country.search(query).first!.savedID!
+    precondition(Meeting.savedZone(key) == TimeZone(identifier: zone))
+}
+for (query, region) in [("United States", "America/Phoenix"), ("U.S.", "America/Los_Angeles"),
+                        ("USA", "America/New_York"), ("Australia", "Australia/Brisbane"), ("Canada", "America/Toronto")] {
+    let country = Country.search(query).first!
+    precondition(country.savedID == nil && country.zones.contains(region))
+}
+let swiss = Country.search("Switzerland").first!.savedID!
+let zurich = directory.search("Zurich").first!
+precondition(swiss == "Europe/Zurich" && swiss != zurich.id)
+precondition(Meeting.savedTitle(zurich.id) == "Zürich" && Meeting.savedTitle(swiss) == "Switzerland")
+precondition(Meeting.savedZone(zurich.id) == Meeting.savedZone(swiss))
+precondition(Meeting.comparison(winter, from: zones[4], to: zurich.zone) == "Same local time")
+precondition(Meeting.savedZone("country:US") == nil && Meeting.savedZone("country:ZZ") == nil)
+precondition(Meeting.savedZone("Unknown/City|Place||XX") == nil)
+precondition(Country.search(" ").isEmpty && Country.search("qwertyui").isEmpty)
+precondition(directory.search(" ").isEmpty && directory.search("qwertyui").isEmpty)
+precondition(directory.search("Chengdu").map(\.id) == [chengdu.id])
+precondition(Meeting.savedTitle(chengdu.id) == "Chengdu")
+precondition(Meeting.comparison(winter, from: zones[0], to: chengdu.zone, title: chengdu.name) == "Chengdu is 16h ahead")
+print("Country and region checks passed for \(Country.all.count) entries")
+
+precondition(zones.map(Meeting.name) == ["U.S. Pacific", "U.S. Mountain", "U.S. Central", "U.S. Eastern", "Switzerland", "Japan"])
+precondition(Meeting.defaultPartner(local: "Asia/Tokyo", top: "", choices: [""]) == "")
+let kathmandu = TimeZone(identifier: "Asia/Kathmandu")!
+precondition(Meeting.offset(winter, kathmandu) == "UTC+5:45")
+precondition(Meeting.offset(winter, Meeting.utc) == "UTC")
+precondition(Meeting.offset(winter, TimeZone(identifier: "America/St_Johns")!) == "UTC−3:30")
+precondition(Meeting.duration(1800) == "30m")
+precondition(Meeting.comparison(winter, from: zones[0], to: kathmandu, title: "Kathmandu") == "Kathmandu is 13h 45m ahead")
+let exactCopy = Meeting.proposal(date("2026-12-31T15:00"), [(zones[0], "U.S. Pacific"), (zones[5], "Japan")], false)
+precondition(exactCopy == """
+Does this time work for a call?
+Thu, Dec 31, 2026 at 7:00 AM in U.S. Pacific (UTC−8)
+Fri, Jan 1, 2027 at 12:00 AM in Japan (UTC+9)
+""", exactCopy)
+precondition(Meeting.format(winter, Meeting.utc, "h:mm a") == "12:00 PM")
+precondition(Meeting.format(date("2028-02-29T00:00"), Meeting.utc, "HH:mm") == "00:00")
+for (stamp, expected) in [("2026-10-24T12:00", 9), ("2026-10-28T12:00", 8), ("2026-11-02T12:00", 9)] {
+    precondition(Meeting.comparison(date(stamp), from: zones[0], to: zones[4]) == "Switzerland is \(expected)h ahead")
+}
+// Round trip both sides of every default-zone transition at 15-minute intervals.
+for zone in zones {
+    for stamp in ["2026-03-08T00:00", "2026-03-29T00:00", "2026-10-25T00:00", "2026-11-01T00:00"] {
+        let start = date(stamp)
+        for step in -8...56 {
+            let instant = start.addingTimeInterval(Double(step * 900))
+            let matches = Meeting.candidates(Meeting.wall(instant, zone), zone)
+            precondition(matches.contains(instant), "\(zone) \(instant)")
+        }
+    }
+}
+print("Copy, clock format and transition round trips passed")
