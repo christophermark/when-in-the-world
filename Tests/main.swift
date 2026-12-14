@@ -37,8 +37,18 @@ for (day, hour) in [("15","9:00 AM"),("30","8:00 AM")] {
     let instant = Meeting.candidates(date("2026-03-\(day)T17:00"), zones[4])[0]
     precondition(Meeting.format(instant, zones[0], "h:mm a") == hour)
 }
-let message = Meeting.proposal(date("2026-12-31T18:00"), [zones[0], zones[5]], true)
+let message = Meeting.proposal(date("2026-12-31T18:00"), [zones[0], zones[5]].map { ($0, Meeting.name($0)) }, true)
 precondition(message.contains("Dec 31, 2026 at 10:00") && message.contains("Jan 1, 2027 at 03:00"))
 precondition(Meeting.name(zones[0]) == "U.S. Pacific")
 precondition(message.contains("U.S. Pacific") && message.contains("Japan"))
 print("Time conversion checks passed")
+let directory = CityDirectory(url: URL(fileURLWithPath: "App/Cities.tsv"))
+let chengdu = directory.search("  CHENGdu ").first!
+precondition(chengdu.name == "Chengdu" && chengdu.region == "Sichuan" && chengdu.country == "CN")
+precondition(chengdu.zone.identifier == "Asia/Shanghai")
+precondition(Meeting.format(winter, chengdu.zone, "HH:mm") == "20:00")
+precondition(Meeting.proposal(winter, [(chengdu.zone, chengdu.name)], true).contains("in Chengdu (UTC+8)"))
+precondition(directory.search("Zurich").first?.name == "Zürich")
+precondition(directory.search("Portland").filter { $0.name == "Portland" }.count > 1)
+precondition(directory.search("Beijing").first?.zone == chengdu.zone)
+print("City lookup checks passed")

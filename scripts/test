@@ -1,5 +1,5 @@
 #!/bin/bash
 set -eu
 mkdir -p .build
-swiftc -module-cache-path .build/modules App/Countries.swift App/Meeting.swift Tests/main.swift -o .build/checks
+swiftc -module-cache-path .build/modules App/City.swift App/Countries.swift App/Meeting.swift Tests/main.swift -o .build/checks
 .build/checks

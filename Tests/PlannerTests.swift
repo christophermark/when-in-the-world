@@ -1,6 +1,35 @@
 import XCTest
 
 final class PlannerTests: XCTestCase {
+    @MainActor func testAddCity() {
+        let app = XCUIApplication()
+        app.launch()
+        let zone = app.buttons["bottomZone"]
+        XCTAssertTrue(zone.waitForExistence(timeout: 8))
+        zone.tap()
+        app.buttons["Add city"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Chengdu")
+        let city = app.buttons["Chengdu, Sichuan, China"]
+        XCTAssertTrue(city.waitForExistence(timeout: 6))
+        city.tap()
+        XCTAssertTrue(zone.waitForExistence(timeout: 5))
+        XCTAssertTrue(zone.label.contains("Chengdu"))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(zone.waitForExistence(timeout: 8))
+        XCTAssertTrue(zone.label.contains("Chengdu"))
+        app.buttons["bottomTime"].tap()
+        XCTAssertTrue(app.navigationBars["Chengdu"].waitForExistence(timeout: 4))
+        app.buttons["Cancel"].tap()
+        app.buttons["Settings"].tap()
+        app.buttons["Remove Chengdu, Sichuan, China"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertFalse(zone.label.contains("Chengdu"))
+    }
+
     @MainActor func testPlanCall() {
         let app = XCUIApplication()
         app.launchArguments = ["-top", "America/New_York", "-bottom", "Europe/Zurich"]

@@ -14,7 +14,9 @@
 		6CA0983FF2CAC25C5E69CF4E /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B93E086E9491411F1C4961D7 /* Editor.swift */; };
 		ADED2695F1DBAFE9BF60D81F /* Countries.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A68DBBC23ED0DC3535809A /* Countries.swift */; };
 		BAFAC682BA293D50C60731B3 /* World.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2332DC30C0F68577C62F7327 /* World.swift */; };
+		C86B1B67B63EC61BC83C0B37 /* City.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BBFB0A932AEA3606209F273 /* City.swift */; };
 		CBE0E910BB9622517480444A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3FDBA2ED5213B5E0F3D3DE36 /* Assets.xcassets */; };
+		CFC07BD9A102CA74675753E9 /* Cities.tsv in Resources */ = {isa = PBXBuildFile; fileRef = 799A1C0C447A9FF79697287D /* Cities.tsv */; };
 		F82B1217B5608E362FF44BBC /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 690F583CAB24B780C820DAB1 /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
@@ -36,6 +38,8 @@
 		5132122B002FF714CEE5C0BB /* World.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = World.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5AD7D2DB150FBE944E93AE50 /* Meeting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Meeting.swift; sourceTree = "<group>"; };
 		690F583CAB24B780C820DAB1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		6BBFB0A932AEA3606209F273 /* City.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = City.swift; sourceTree = "<group>"; };
+		799A1C0C447A9FF79697287D /* Cities.tsv */ = {isa = PBXFileReference; includeInIndex = 1; path = Cities.tsv; sourceTree = "<group>"; };
 		7E348203E68DD4D1A8DAEED0 /* PlannerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PlannerTests.swift; path = Tests/PlannerTests.swift; sourceTree = "<group>"; };
 		B93E086E9491411F1C4961D7 /* Editor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
 		E6A68DBBC23ED0DC3535809A /* Countries.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Countries.swift; sourceTree = "<group>"; };
@@ -78,6 +82,8 @@
 				5AD7D2DB150FBE944E93AE50 /* Meeting.swift */,
 				2332DC30C0F68577C62F7327 /* World.swift */,
 				3FDBA2ED5213B5E0F3D3DE36 /* Assets.xcassets */,
+				6BBFB0A932AEA3606209F273 /* City.swift */,
+				799A1C0C447A9FF79697287D /* Cities.tsv */,
 			);
 			name = App;
 			path = App;
@@ -184,6 +190,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CBE0E910BB9622517480444A /* Assets.xcassets in Resources */,
+				CFC07BD9A102CA74675753E9 /* Cities.tsv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -206,6 +213,7 @@
 				41B3F61705B0ECFDE74F2624 /* Landscape.swift in Sources */,
 				62594C4AE4421D5A5B16C275 /* Meeting.swift in Sources */,
 				BAFAC682BA293D50C60731B3 /* World.swift in Sources */,
+				C86B1B67B63EC61BC83C0B37 /* City.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

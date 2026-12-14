@@ -11,7 +11,7 @@ struct WorldApp: App {
 }
 
 enum Sheet: Int, Identifiable {
-    case date, first, second, settings
+    case date, first, second, settings, addTop, addBottom
     var id: Int { rawValue }
 }
 
@@ -32,7 +32,7 @@ struct Planner: View {
     @State private var warning = false
 
     private var ids: [String] {
-        saved.split(separator: ",").map(String.init).filter { TimeZone(identifier: $0) != nil }
+        saved.split(separator: ",").map(String.init).filter { City($0) != nil || TimeZone(identifier: $0) != nil }
     }
 
     private var choices: [String] { [""] + ids.filter { $0 != local.identifier } }
@@ -44,7 +44,12 @@ struct Planner: View {
         nonmutating set { savedBottom = newValue }
     }
     private func zone(_ id: String) -> TimeZone {
-        choices.contains(id) ? TimeZone(identifier: id) ?? local : local
+        guard choices.contains(id) else { return local }
+        return City(id)?.zone ?? TimeZone(identifier: id) ?? local
+    }
+
+    private func title(_ id: String) -> String {
+        City(id)?.name ?? Meeting.name(zone(id))
     }
 
     private func normalize() {
@@ -71,7 +76,7 @@ struct Planner: View {
                         card(date, bottom, height, false)
                         Spacer(minLength: 24)
                         Button {
-                            UIPasteboard.general.string = Meeting.proposal(date, [a,b], military)
+                            UIPasteboard.general.string = Meeting.proposal(date, [(a, title(top)), (b, title(bottom))], military)
                             copied = true
                         } label: {
                             Label(copied ? "Times copied" : "Copy both times",
@@ -96,8 +101,16 @@ struct Planner: View {
             .sheet(item: $sheet) { item in
                 if item == .settings {
                     SettingsView(saved: $saved, military: $military, local: local)
+                } else if item == .addTop || item == .addBottom {
+                    NavigationStack {
+                        PlaceSearch(saved: $saved) { id in
+                            if item == .addTop { top = id } else { bottom = id }
+                        }
+                        .toolbar { Button("Cancel") { sheet = nil } }
+                    }
                 } else {
-                    Editor(date: date, zone: item == .second ? b : a, dateOnly: item == .date,
+                    Editor(date: date, zone: item == .second ? b : a,
+                           title: title(item == .second ? bottom : top), dateOnly: item == .date,
                            military: military) { selection = $0 }
                 }
             }
@@ -141,7 +154,7 @@ struct Planner: View {
             Button { sheet = .date } label: {
                 Label(Meeting.format(date, zone, "EEE, MMM d, yyyy"), systemImage: "calendar")
                     .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, minHeight: 52)
-            }.accessibilityHint("Choose a date in \(Meeting.name(zone))")
+            }.accessibilityHint("Choose a date in \(title(top))")
             Button { shift(date, zone, 1) } label: {
                 Image(systemName: "chevron.right").frame(width: 46,height: 52)
             }.accessibilityLabel("Next day")
@@ -151,7 +164,7 @@ struct Planner: View {
     private func difference(_ date: Date, _ a: TimeZone, _ b: TimeZone) -> some View {
         HStack(spacing: 10) {
             Rectangle().fill(.quaternary).frame(height: 1)
-            Text(Meeting.comparison(date, from: a, to: b))
+            Text(Meeting.comparison(date, from: a, to: b, title: title(bottom)))
                 .font(.subheadline.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -168,13 +181,13 @@ struct Planner: View {
         let z = zone(id)
         let hour = Meeting.calendar(z).component(.hour, from: date)
         let scene = Landscape(hour: hour)
-        let title = Meeting.name(z)
+        let title = self.title(id)
         let days = first ? 0 : Meeting.dayDifference(date, from: zone(top), to: z)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Menu {
                     ForEach(choices, id: \.self) { key in
-                        let name = key.isEmpty ? "Local · " + Meeting.name(local) : Meeting.name(zone(key))
+                        let name = key.isEmpty ? "Local · " + Meeting.name(local) : (City(key)?.label ?? self.title(key))
                         Button {
                             if key == (first ? bottom : top) { (top, bottom) = (bottom, top) }
                             else if first { top = key } else { bottom = key }
@@ -184,6 +197,7 @@ struct Planner: View {
                         }
                     }
                     Divider()
+                    Button("Add city", systemImage: "plus") { sheet = first ? .addTop : .addBottom }
                     Button("Manage time zones", systemImage: "gearshape") { sheet = .settings }
                 } label: {
                     HStack(spacing: 7) {
@@ -194,6 +208,7 @@ struct Planner: View {
                         .background(.white.opacity(scene.night ? 0.17 : 0.5), in: Capsule())
                         .frame(minHeight: 44)
                 }.accessibilityLabel((id.isEmpty ? "Local, " : "") + title + ", change time zone")
+                .accessibilityIdentifier(first ? "topZone" : "bottomZone")
                 Spacer(minLength: 12)
             }
             Button { sheet = first ? .first : .second } label: {

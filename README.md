@@ -8,6 +8,7 @@ A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iO
 
 - Tap either time to set the local date and time for that person. Both clocks remember the selected meeting across app and phone restarts. Tap **Now** to clear it and stay on live time.
 - The calendar and arrows follow the upper clock. Swap the clocks to change that reference. Each card shows its own date and UTC offset. A yellow +1 day or −1 day badge flags a date change relative to the upper clock.
+- Tap either clock’s zone name → **Add city**, type a city such as Chengdu, and choose the matching region. This saves the city and immediately sets that clock. **Settings → Add city or time zone** adds a city to the shortlist without switching clocks.
 - Tap a zone name to change it. Picking the other clock’s zone swaps the two. The location arrow marks the device time zone.
 - When the phone is on Swiss or Japanese time, the other clock defaults to U.S. Pacific. Elsewhere it defaults to Switzerland. A manual selection takes precedence, and removed zones stay off the shortlist.
 - **Copy both times** puts both dated times on the clipboard. Paste into WhatsApp or any chat.
@@ -16,6 +17,12 @@ A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iO
 The defaults are U.S. Pacific (Los Angeles), Mountain (Denver), Central (Chicago), Eastern (New York), Switzerland (Zurich), and Japan (Tokyo). Choose Phoenix separately for Arizona time. The landscapes illustrate clock hours and do not calculate sunrise or sunset.
 
 Both clocks share one instant. Foundation supplies the IANA rules for that instant on the device. Local edits round-trip through the offsets around the selected date. Missing times are rejected and repeated times offer both offsets. Country labels come from a public-domain tzdb snapshot, refreshed with `scripts/countries`.
+
+## Offline city search
+
+The bundled index is adapted from [GeoNames](https://www.geonames.org/export/) [cities1000 and admin1CodesASCII](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It contains normalized names and ASCII search variants, region and country labels, population for sorting, and IANA time zones. Search by the beginning of a city name. Very small places and alternate spellings may be absent. Different cities sharing the same time zone can be saved independently.
+
+Run `scripts/cities` with Python 3 to regenerate the sorted index. The script reuses `.build/cities1000.zip` and `.build/admin1.txt` when present. Use fresh source files to refresh the directory.
 
 ## Run on iPhone
 

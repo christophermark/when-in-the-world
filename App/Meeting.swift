@@ -56,10 +56,10 @@ enum Meeting {
         return cal.dateComponents([.day], from: first, to: second).day ?? 0
     }
 
-    static func comparison(_ date: Date, from top: TimeZone, to bottom: TimeZone) -> String {
+    static func comparison(_ date: Date, from top: TimeZone, to bottom: TimeZone, title: String? = nil) -> String {
         let delta = bottom.secondsFromGMT(for: date) - top.secondsFromGMT(for: date)
         guard delta != 0 else { return "Same local time" }
-        return name(bottom) + " is " + duration(delta) + (delta > 0 ? " ahead" : " behind")
+        return (title ?? name(bottom)) + " is " + duration(delta) + (delta > 0 ? " ahead" : " behind")
     }
 
     static func duration(_ seconds: Int) -> String {
@@ -75,10 +75,10 @@ enum Meeting {
         return seconds == 0 ? "UTC" : "UTC" + (seconds > 0 ? "+" : "−") + String(minutes / 60) + fraction
     }
 
-    static func proposal(_ date: Date, _ zones: [TimeZone], _ military: Bool) -> String {
-        let lines = zones.map { zone in
+    static func proposal(_ date: Date, _ zones: [(TimeZone, String)], _ military: Bool) -> String {
+        let lines = zones.map { zone, title in
             let stamp = format(date, zone, military ? "EEE, MMM d, yyyy 'at' HH:mm" : "EEE, MMM d, yyyy 'at' h:mm a")
-            return "\(stamp) in \(name(zone)) (\(offset(date, zone)))"
+            return "\(stamp) in \(title) (\(offset(date, zone)))"
         }
         return "Does this time work for a call?\n" + lines.joined(separator: "\n")
     }

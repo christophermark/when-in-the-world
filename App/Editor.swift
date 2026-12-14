@@ -3,6 +3,7 @@ import SwiftUI
 struct Editor: View {
     let date: Date
     let zone: TimeZone
+    let title: String
     let dateOnly: Bool
     let military: Bool
     let save: (Date) -> Void
@@ -10,9 +11,10 @@ struct Editor: View {
     @State private var wall: Date
     @State private var later: Bool
 
-    init(date: Date, zone: TimeZone, dateOnly: Bool, military: Bool, save: @escaping (Date) -> Void) {
+    init(date: Date, zone: TimeZone, title: String, dateOnly: Bool, military: Bool, save: @escaping (Date) -> Void) {
         self.date = date
         self.zone = zone
+        self.title = title
         self.dateOnly = dateOnly
         self.military = military
         self.save = save
@@ -35,7 +37,7 @@ struct Editor: View {
                             .datePickerStyle(.wheel).labelsHidden()
                     }
                     if options.isEmpty {
-                        Text("The clock skips this time in \(Meeting.name(zone)). Pick another time or date.")
+                        Text("The clock skips this time in \(title). Pick another time or date.")
                             .foregroundStyle(.red)
                     } else if options.count > 1 {
                         Text("This time occurs twice. Which one?")
@@ -50,7 +52,7 @@ struct Editor: View {
                 .environment(\.timeZone, Meeting.utc)
                 .padding()
             }
-            .navigationTitle(Meeting.name(zone))
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -68,18 +70,9 @@ struct SettingsView: View {
     @Binding var saved: String
     @Binding var military: Bool
     let local: TimeZone
-    @State private var query = ""
     @Environment(\.dismiss) private var dismiss
 
     private var ids: [String] { saved.split(separator: ",").map(String.init) }
-    private static let all = Array(Set(TimeZone.knownTimeZoneIdentifiers + Meeting.defaults + ["UTC"])).sorted()
-    private func label(_ id: String) -> String {
-        if Meeting.defaults.prefix(4).contains(id) {
-            return Meeting.place(id, short: true) + " · " + Meeting.city(id)
-        }
-        return Meeting.place(id)
-    }
-
     var body: some View {
         NavigationStack {
             Form {
@@ -96,26 +89,96 @@ struct SettingsView: View {
                         } label: {
                             HStack {
                                 Image(systemName: "minus.circle.fill")
-                                Text(label(id)).foregroundStyle(Color.ink)
+                                Text(PlaceSearch.label(id)).foregroundStyle(Color.ink)
                             }
-                        }.accessibilityLabel("Remove " + label(id))
+                        }.accessibilityLabel("Remove " + PlaceSearch.label(id))
                     }
                     NavigationLink {
-                        List(Self.all.filter {
-                            !ids.contains($0) && (query.isEmpty || (label($0) + " " + $0).localizedStandardContains(query))
-                        }, id: \.self) { id in
-                            Button {
-                                saved = (ids + [id]).joined(separator: ",")
-                            } label: { Label(label(id), systemImage: "plus.circle") }
-                        }.navigationTitle("Add time zones")
-                            .searchable(text: $query, prompt: "City or region")
-                    } label: { Label("Add time zones", systemImage: "plus") }
+                        PlaceSearch(saved: $saved) { _ in }
+                    } label: { Label("Add city or time zone", systemImage: "plus") }
                 } header: { Text("Shortlist") } footer: {
                     Text("Your local zone appears once in the picker, even if it’s saved here.")
                 }
             }
             .navigationTitle("Settings")
             .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
+
+struct PlaceSearch: View {
+    @Binding var saved: String
+    let onAdd: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var cities: [City] = []
+    private static let all = Array(Set(TimeZone.knownTimeZoneIdentifiers + Meeting.defaults + ["UTC"])).sorted()
+    static func label(_ id: String) -> String {
+        if let city = City(id) { return city.label }
+        if Meeting.defaults.prefix(4).contains(id) {
+            return Meeting.place(id, short: true) + " · " + Meeting.city(id)
+        }
+        return Meeting.place(id)
+    }
+
+    private func add(_ id: String) {
+        saved = saved.isEmpty ? id : saved + "," + id
+        onAdd(id)
+        dismiss()
+    }
+
+    var body: some View {
+        let ids = Set(saved.split(separator: ",").map(String.init))
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let zones = Self.all.filter {
+            !ids.contains($0) && (term.isEmpty || (Self.label($0) + " " + $0).localizedStandardContains(term))
+        }
+        List {
+            if !cities.isEmpty {
+                Section("Cities") {
+                    ForEach(cities) { city in
+                        let added = ids.contains(city.id)
+                        Button { add(city.id) } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(city.name).font(.headline)
+                                    Text(city.detail).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: added ? "checkmark" : "plus.circle")
+                            }
+                        }
+                        .disabled(added)
+                        .accessibilityLabel(city.label + (added ? ", saved" : ""))
+                    }
+                }
+            }
+            if !zones.isEmpty {
+                Section("Time zones") {
+                    ForEach(zones, id: \.self) { id in
+                        Button { add(id) } label: { Label(Self.label(id), systemImage: "plus.circle") }
+                    }
+                }
+            }
+            if cities.isEmpty && zones.isEmpty {
+                ContentUnavailableView.search(text: term)
+            }
+            Section {
+                Link("City data by GeoNames", destination: URL(string: "https://www.geonames.org/")!)
+                Link("Adapted under CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+            }.font(.footnote)
+        }
+        .navigationTitle("Add city or time zone")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search cities or regions")
+        .autocorrectionDisabled()
+        .task(id: term) {
+            cities = []
+            guard !term.isEmpty else { return }
+            let results = await Task.detached(priority: .userInitiated) {
+                CityDirectory.shared.search(term)
+            }.value
+            if !Task.isCancelled { cities = results }
         }
     }
 }
