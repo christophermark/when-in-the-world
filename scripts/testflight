@@ -11,6 +11,8 @@ if [[ ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then
   exit 2
 fi
 scripts/test
+number=$(date -u +%s)
+echo "Uploading TestFlight build $number"
 out=$(mktemp -d "$PWD/.build/testflight.XXXXXXXX")
 cat > "$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -19,13 +21,13 @@ cat > "$out/ExportOptions.plist" <<PLIST
 <key>destination</key><string>upload</string>
 <key>signingStyle</key><string>automatic</string>
 <key>teamID</key><string>$team</string>
-<key>manageAppVersionAndBuildNumber</key><true/>
+<key>manageAppVersionAndBuildNumber</key><false/>
 <key>uploadSymbols</key><true/>
 </dict></plist>
 PLIST
 xcodebuild -quiet -project World.xcodeproj -scheme World -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$out/World.xcarchive" \
-  -allowProvisioningUpdates DEVELOPMENT_TEAM="$team" archive
+  -allowProvisioningUpdates DEVELOPMENT_TEAM="$team" CURRENT_PROJECT_VERSION="$number" archive
 xcodebuild -exportArchive -archivePath "$out/World.xcarchive" \
   -exportOptionsPlist "$out/ExportOptions.plist" -exportPath "$out/Export" \
   -allowProvisioningUpdates

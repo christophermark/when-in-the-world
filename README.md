@@ -7,10 +7,10 @@ A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iO
 ## Plan a call
 
 - Tap either time to set the local date and time for that person. Both clocks remember the selected meeting across app and phone restarts. Tap **Now** to clear it and stay on live time.
-- The calendar and arrows follow the upper clock. Swap the clocks to change that reference. Each card shows its own date and UTC offset.
+- The calendar and arrows follow the upper clock. Swap the clocks to change that reference. Each card shows its own date and UTC offset. A yellow +1 day or −1 day badge flags a date change relative to the upper clock.
 - Tap a zone name to change it. Picking the other clock’s zone swaps the two. The location arrow marks the device time zone.
 - When the phone is on Swiss or Japanese time, the other clock defaults to U.S. Pacific. Elsewhere it defaults to Switzerland. A manual selection takes precedence, and removed zones stay off the shortlist.
-- **Copy proposal** puts both dated times on the clipboard. Paste into WhatsApp or any chat.
+- **Copy both times** puts both dated times on the clipboard. Paste into WhatsApp or any chat.
 - Settings saves the 24-hour preference and shortlist. The device zone stays available even if removed from the saved list. Keep at least one other zone to compare different places.
 
 The defaults are U.S. Pacific (Los Angeles), Mountain (Denver), Central (Chicago), Eastern (New York), Switzerland (Zurich), and Japan (Tokyo). Choose Phoenix separately for Arizona time. The landscapes illustrate clock hours and do not calculate sunrise or sunset.
@@ -36,7 +36,7 @@ Run `scripts/test` for the Foundation conversion suite. Select an English-langua
 
 ## Upload to TestFlight from this Mac
 
-Run `scripts/testflight` after `scripts/phone`, or pass your Apple team ID as the first argument. The command runs conversion checks, archives the current working tree, and uploads through the account signed into Xcode. Xcode manages signing and build numbers. Apple processes the build before it becomes available in TestFlight. This command leaves App Review submission and tester invitations untouched.
+Run `scripts/testflight` after `scripts/phone`, or pass your Apple team ID as the first argument. The command runs conversion checks, archives the current working tree, and uploads through the account signed into Xcode. Xcode manages signing. Both upload paths use the Unix timestamp in seconds as the build number. Apple processes the build before it becomes available in TestFlight. This command leaves App Review submission and tester invitations untouched.
 
 ## GitHub distribution
 
@@ -46,5 +46,5 @@ GitHub Actions runs time checks and an unsigned release build for pull requests 
 2. In GitHub create environments named `testflight` and `app-store`. Restrict both to main. Set a required reviewer for public releases. Use environment secrets for the values below. Keep the actual files and values out of the repository, logs, and issues.
 3. Both environments need `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_BASE64` (single-line Base64 of an App Store Connect team API key with sufficient permissions, App Manager for submission).
 4. In `testflight` only, add secrets `P12_BASE64` (Base64 of the exported distribution certificate with private key), `P12_PASSWORD`, and `PROFILE_BASE64` (Base64 of the provisioning profile). Add environment variables `TEAM_ID` and `PROFILE_NAME` (the profile’s exact display name).
-5. Run **Actions → iOS → Run workflow** on main with the input empty to upload a beta. After verifying it, set the repository variable `AUTO_TESTFLIGHT` to `true` for uploads on every main push. The build number is the workflow run number. Start a fresh run for a new upload.
+5. Run **Actions → iOS → Run workflow** on main with the input empty to upload a beta. After verifying it, set the repository variable `AUTO_TESTFLIGHT` to `true` for uploads on every main push. Use the processed build number shown in TestFlight for submission.
 6. Complete the store listing, screenshots, privacy and review details in App Store Connect. Set the project marketing version to match the listing before building the beta. Once the beta has processed and you have tested it, run the workflow on main with its numeric build number. This submits that existing build for review and requests automatic public release upon approval.

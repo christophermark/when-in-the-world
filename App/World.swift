@@ -74,7 +74,7 @@ struct Planner: View {
                             UIPasteboard.general.string = Meeting.proposal(date, [a,b], military)
                             copied = true
                         } label: {
-                            Label(copied ? "Proposal copied" : "Copy proposal",
+                            Label(copied ? "Times copied" : "Copy both times",
                                   systemImage: copied ? "checkmark" : "doc.on.doc")
                                 .font(.headline).foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 58)
@@ -169,6 +169,7 @@ struct Planner: View {
         let hour = Meeting.calendar(z).component(.hour, from: date)
         let scene = Landscape(hour: hour)
         let title = Meeting.name(z)
+        let days = first ? 0 : Meeting.dayDifference(date, from: zone(top), to: z)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Menu {
@@ -193,7 +194,18 @@ struct Planner: View {
                         .background(.white.opacity(scene.night ? 0.17 : 0.5), in: Capsule())
                         .frame(minHeight: 44)
                 }.accessibilityLabel((id.isEmpty ? "Local, " : "") + title + ", change time zone")
-                Spacer(minLength: 44)
+                if days != 0 {
+                    let count = abs(days)
+                    let unit = count == 1 ? "day" : "days"
+                    Text((days > 0 ? "+" : "−") + "\(count) \(unit)")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.ink)
+                        .padding(.horizontal, 11).padding(.vertical, 7)
+                        .background(Color(hex: 0xFFDA61), in: Capsule())
+                        .fixedSize()
+                        .accessibilityLabel("\(count) \(unit) " + (days > 0 ? "later" : "earlier"))
+                }
+                Spacer(minLength: 12)
             }
             Button { sheet = first ? .first : .second } label: {
                 VStack(alignment: .leading, spacing: 4) {

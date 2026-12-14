@@ -48,6 +48,14 @@ enum Meeting {
         return formatter.string(from: date)
     }
 
+    static func dayDifference(_ date: Date, from top: TimeZone, to bottom: TimeZone) -> Int {
+        // Compare civil dates on a common calendar, even on 23- or 25-hour days.
+        let cal = calendar(utc)
+        let first = cal.startOfDay(for: wall(date, top))
+        let second = cal.startOfDay(for: wall(date, bottom))
+        return cal.dateComponents([.day], from: first, to: second).day ?? 0
+    }
+
     static func comparison(_ date: Date, from top: TimeZone, to bottom: TimeZone) -> String {
         let delta = bottom.secondsFromGMT(for: date) - top.secondsFromGMT(for: date)
         guard delta != 0 else { return "Same local time" }

@@ -30,7 +30,7 @@ platform :ios do
     end
     team = ENV.fetch("TEAM_ID")
     profile_name = ENV.fetch("PROFILE_NAME")
-    number = Integer(ENV.fetch("GITHUB_RUN_NUMBER"))
+    number = Time.now.to_i
     build_app(
       project: "World.xcodeproj", scheme: "World", configuration: "Release",
       export_method: "app-store", skip_profile_detection: true,
