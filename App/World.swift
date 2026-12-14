@@ -194,17 +194,6 @@ struct Planner: View {
                         .background(.white.opacity(scene.night ? 0.17 : 0.5), in: Capsule())
                         .frame(minHeight: 44)
                 }.accessibilityLabel((id.isEmpty ? "Local, " : "") + title + ", change time zone")
-                if days != 0 {
-                    let count = abs(days)
-                    let unit = count == 1 ? "day" : "days"
-                    Text((days > 0 ? "+" : "−") + "\(count) \(unit)")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.ink)
-                        .padding(.horizontal, 11).padding(.vertical, 7)
-                        .background(Color(hex: 0xFFDA61), in: Capsule())
-                        .fixedSize()
-                        .accessibilityLabel("\(count) \(unit) " + (days > 0 ? "later" : "earlier"))
-                }
                 Spacer(minLength: 12)
             }
             Button { sheet = first ? .first : .second } label: {
@@ -219,9 +208,31 @@ struct Planner: View {
                         Image(systemName: "pencil").font(.body)
                     }.lineLimit(1).minimumScaleFactor(0.55).frame(maxWidth: 205, alignment: .leading)
                     Spacer(minLength: 0)
-                    Text(Meeting.format(date,z,"EEE, MMM d") + "  ·  " + Meeting.offset(date,z))
-                        .font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
-                }.padding(.trailing, 54).frame(maxWidth: .infinity,alignment: .leading)
+                    HStack(spacing: 8) {
+                        Text(Meeting.format(date, z, "EEE, MMM d"))
+                        if days != 0 {
+                            let count = abs(days)
+                            let unit = count == 1 ? "day" : "days"
+                            Text((days > 0 ? "+" : "−") + "\(count) \(unit)")
+                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .foregroundStyle(Color.ink)
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(Color(hex: 0xFFDA61), in: Capsule())
+                                .fixedSize()
+                                .accessibilityLabel("\(count) \(unit) " + (days > 0 ? "later" : "earlier"))
+                        }
+                        if days == 0 {
+                            Text("· " + Meeting.offset(date, z))
+                        } else {
+                            Text(Meeting.offset(date, z))
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(scene.night ? Color.ink.opacity(0.65) : Color.white.opacity(0.75), in: Capsule())
+                        }
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(minHeight: 25)
+                }.frame(maxWidth: .infinity,alignment: .leading)
                     .contentShape(Rectangle())
             }.accessibilityIdentifier(first ? "topTime" : "bottomTime").accessibilityHint("Edit the time in " + title)
         }
