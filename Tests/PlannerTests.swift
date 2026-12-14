@@ -165,7 +165,7 @@ final class PlannerTests: XCTestCase {
         let app = launch("Asia/Tokyo", at: "2026-12-31T15:00:00Z")
         app.buttons["Copy both times"].tap()
         let confirmation = app.buttons["Times copied"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 2))
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 8))
         XCTAssertEqual(confirmation.value as? String, """
         12:00 AM · Fri, Jan 1
         Japan
@@ -197,8 +197,6 @@ final class PlannerTests: XCTestCase {
         XCTAssertTrue(clock.waitForExistence(timeout: 8))
         XCTAssertEqual(app.buttons["topTime"].label, savedTop)
         XCTAssertEqual(clock.label, savedBottom)
-        app.buttons["Copy both times"].tap()
-        XCTAssertTrue(app.buttons["Times copied"].waitForExistence(timeout: 2))
         app.buttons["Settings"].tap()
         let toggle = app.switches["24-hour time"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))

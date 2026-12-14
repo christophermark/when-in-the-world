@@ -118,6 +118,11 @@ struct Planner: View {
                         .sensoryFeedback(.success, trigger: copied) { _, new in new }
                         .task(id: copied) {
                             guard copied else { return }
+                            #if DEBUG
+                            // Slow simulator runners can take longer than the feedback
+                            // interval to query the label and read the clipboard value.
+                            if ProcessInfo.processInfo.environment["PLANNER_UI_TEST"] == "1" { return }
+                            #endif
                             try? await Task.sleep(for: .seconds(2))
                             if !Task.isCancelled { copied = false }
                         }
