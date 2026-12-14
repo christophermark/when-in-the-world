@@ -7,6 +7,13 @@ enum Meeting {
         "Pacific", "Mountain", "Central", "Eastern", "Switzerland", "Japan"
     ]))
 
+    static func defaultPartner(local: String, top: String, choices: [String]) -> String {
+        let preferred = ["Europe/Zurich", "Asia/Tokyo"].contains(local)
+            ? "America/Los_Angeles" : "Europe/Zurich"
+        if preferred != top && choices.contains(preferred) { return preferred }
+        return choices.first { $0 != top } ?? ""
+    }
+
     static func city(_ id: String) -> String {
         String(id.split(separator: "/").last ?? "").replacingOccurrences(of: "_", with: " ")
     }

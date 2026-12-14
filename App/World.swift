@@ -18,7 +18,7 @@ enum Sheet: Int, Identifiable {
 struct Planner: View {
     @AppStorage("zones") private var saved = Meeting.defaults.joined(separator: ",")
     @AppStorage("top") private var top = ""
-    @AppStorage("bottom") private var bottom = "Europe/Zurich"
+    @AppStorage("bottom") private var savedBottom: String?
     @AppStorage("24h") private var military = false
     @Environment(\.timeZone) private var local
     // Both clocks share one instant. An absent timestamp means live time.
@@ -36,14 +36,22 @@ struct Planner: View {
     }
 
     private var choices: [String] { [""] + ids.filter { $0 != local.identifier } }
+    // Leave the default unsaved so it follows the phone when traveling.
+    private var bottom: String {
+        get {
+            savedBottom ?? Meeting.defaultPartner(local: local.identifier, top: top, choices: choices)
+        }
+        nonmutating set { savedBottom = newValue }
+    }
     private func zone(_ id: String) -> TimeZone {
         choices.contains(id) ? TimeZone(identifier: id) ?? local : local
     }
 
     private func normalize() {
         if !choices.contains(top) { top = "" }
-        if !choices.contains(bottom) { bottom = "" }
-        if top == bottom, let other = choices.first(where: { $0 != top }) { bottom = other }
+        if let savedBottom, !choices.contains(savedBottom) || savedBottom == top {
+            self.savedBottom = nil
+        }
     }
 
     var body: some View {

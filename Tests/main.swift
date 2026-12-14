@@ -17,6 +17,12 @@ check("Australia/Lord_Howe", "2026-04-05T01:45", ["2026-04-04T14:45","2026-04-04
 check("Asia/Kathmandu", "2026-01-01T01:00", ["2025-12-31T19:15"])
 check("Pacific/Apia", "2011-12-30T12:00", [])
 let zones = Meeting.defaults.compactMap(TimeZone.init(identifier:))
+for local in ["Europe/Zurich", "Asia/Tokyo", "America/Los_Angeles", "America/New_York"] {
+    let choices = [""] + Meeting.defaults.filter { $0 != local }
+    let expected = local.hasPrefix("America/") ? "Europe/Zurich" : "America/Los_Angeles"
+    precondition(Meeting.defaultPartner(local: local, top: "", choices: choices) == expected)
+}
+precondition(Meeting.defaultPartner(local: "Asia/Tokyo", top: "", choices: ["", "America/Denver"]) == "America/Denver")
 for (day, hour) in [("15","9:00 AM"),("30","8:00 AM")] {
     let instant = Meeting.candidates(date("2026-03-\(day)T17:00"), zones[4])[0]
     precondition(Meeting.format(instant, zones[0], "h:mm a") == hour)
