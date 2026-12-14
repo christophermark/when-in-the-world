@@ -21,7 +21,12 @@ struct Planner: View {
     @AppStorage("bottom") private var bottom = "Europe/Zurich"
     @AppStorage("24h") private var military = false
     @Environment(\.timeZone) private var local
-    @State private var selection: Date?
+    // Both clocks share one instant. An absent timestamp means live time.
+    @AppStorage("meetingTimestamp") private var meetingTimestamp: Double?
+    private var selection: Date? {
+        get { meetingTimestamp.map(Date.init(timeIntervalSince1970:)) }
+        nonmutating set { meetingTimestamp = newValue?.timeIntervalSince1970 }
+    }
     @State private var sheet: Sheet?
     @State private var copied = false
     @State private var warning = false

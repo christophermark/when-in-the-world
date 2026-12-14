@@ -6,7 +6,7 @@ A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iO
 
 ## Plan a call
 
-- Tap either time to set the local date and time for that person. Tap **Now** to resume live time.
+- Tap either time to set the local date and time for that person. Both clocks remember the selected meeting across app and phone restarts. Tap **Now** to clear it and stay on live time.
 - The calendar and arrows follow the upper clock. Swap the clocks to change that reference. Each card shows its own date and UTC offset.
 - Tap a zone name to change it. Picking the other clock’s zone swaps the two. The location arrow marks the device time zone.
 - **Copy proposal** puts both dated times on the clipboard. Paste into WhatsApp or any chat.
