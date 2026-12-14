@@ -86,7 +86,7 @@ enum Meeting {
 
     static func clipboardText(_ date: Date, _ zones: [(TimeZone, String)], _ military: Bool) -> String {
         let blocks = zones.map { zone, title in
-            let stamp = format(date, zone, military ? "HH:mm '·' EEE, MMM d, yyyy" : "h:mm a '·' EEE, MMM d, yyyy")
+            let stamp = format(date, zone, military ? "HH:mm '·' EEE, MMM d" : "h:mm a '·' EEE, MMM d")
             return "\(stamp)\n\(title)"
         }
         return blocks.joined(separator: "\n\n")
