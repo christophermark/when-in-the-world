@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+# tzdb zone.tab is public domain. Labels only, never used for offsets.
+awk 'BEGIN {
+  print "// Generated from public-domain IANA zone.tab by scripts/countries."
+  print "enum Countries {"
+  print "    static let regions = ["
+}
+!/^#/ && NF >= 3 {printf "        \"%s\": \"%s\",\n", $3, $1}
+END { print "    ]"; print "}" }' /usr/share/zoneinfo/zone.tab > App/Countries.swift

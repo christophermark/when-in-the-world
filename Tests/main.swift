@@ -1,0 +1,28 @@
+import Foundation
+
+func date(_ stamp: String) -> Date {
+    ISO8601DateFormatter().date(from: stamp + ":00Z")!
+}
+func check(_ id: String, _ local: String, _ expected: [String]) {
+    let zone = TimeZone(identifier: id)!
+    let matches = Meeting.candidates(date(local), zone)
+    precondition(matches == expected.map(date), "\(id) \(local) \(matches)")
+    for instant in matches { precondition(Meeting.wall(instant, zone) == date(local)) }
+}
+check("America/Los_Angeles", "2026-03-08T02:15", [])
+check("America/Los_Angeles", "2026-11-01T01:30", ["2026-11-01T08:30","2026-11-01T09:30"])
+check("Europe/Zurich", "2026-03-29T02:15", [])
+check("Europe/Zurich", "2026-10-25T02:30", ["2026-10-25T00:30","2026-10-25T01:30"])
+check("Australia/Lord_Howe", "2026-04-05T01:45", ["2026-04-04T14:45","2026-04-04T15:15"])
+check("Asia/Kathmandu", "2026-01-01T01:00", ["2025-12-31T19:15"])
+check("Pacific/Apia", "2011-12-30T12:00", [])
+let zones = Meeting.defaults.compactMap(TimeZone.init(identifier:))
+for (day, hour) in [("15","9:00 AM"),("30","8:00 AM")] {
+    let instant = Meeting.candidates(date("2026-03-\(day)T17:00"), zones[4])[0]
+    precondition(Meeting.format(instant, zones[0], "h:mm a") == hour)
+}
+let message = Meeting.proposal(date("2026-12-31T18:00"), [zones[0], zones[5]], true)
+precondition(message.contains("Dec 31, 2026 at 10:00") && message.contains("Jan 1, 2027 at 03:00"))
+precondition(Meeting.name(zones[0]) == "U.S. Pacific")
+precondition(message.contains("U.S. Pacific") && message.contains("Japan"))
+print("Time conversion checks passed")

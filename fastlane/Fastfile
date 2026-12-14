@@ -1,0 +1,62 @@
+require "base64"
+require "tmpdir"
+
+default_platform(:ios)
+
+platform :ios do
+  private_lane :connect do
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_BASE64"),
+      is_key_content_base64: true
+    )
+  end
+
+  desc "Sign and upload a new TestFlight build"
+  lane :beta do
+    setup_ci
+    Dir.mktmpdir do |dir|
+      cert = File.join(dir, "distribution.p12")
+      profile = File.join(dir, "world.mobileprovision")
+      File.binwrite(cert, Base64.strict_decode64(ENV.fetch("P12_BASE64")))
+      File.binwrite(profile, Base64.strict_decode64(ENV.fetch("PROFILE_BASE64")))
+      import_certificate(
+        certificate_path: cert, certificate_password: ENV.fetch("P12_PASSWORD"),
+        keychain_name: ENV.fetch("MATCH_KEYCHAIN_NAME"),
+        keychain_password: ENV.fetch("MATCH_KEYCHAIN_PASSWORD")
+      )
+      install_provisioning_profile(path: profile)
+    end
+    team = ENV.fetch("TEAM_ID")
+    profile_name = ENV.fetch("PROFILE_NAME")
+    number = Integer(ENV.fetch("GITHUB_RUN_NUMBER"))
+    build_app(
+      project: "World.xcodeproj", scheme: "World", configuration: "Release",
+      export_method: "app-store", skip_profile_detection: true,
+      xcargs: {
+        "CURRENT_PROJECT_VERSION" => number.to_s, "DEVELOPMENT_TEAM" => team,
+        "CODE_SIGN_STYLE" => "Manual", "CODE_SIGN_IDENTITY" => "Apple Distribution",
+        "PROVISIONING_PROFILE_SPECIFIER" => profile_name
+      },
+      export_options: {
+        signingStyle: "manual", teamID: team, manageAppVersionAndBuildNumber: false,
+        provisioningProfiles: { "me.christophermark.whenintheworld" => profile_name }
+      }
+    )
+    upload_to_testflight(api_key: connect, skip_waiting_for_build_processing: true)
+  end
+
+  desc "Submit an existing TestFlight build for review and release on approval"
+  lane :store do
+    number = ENV.fetch("STORE_BUILD")
+    UI.user_error!("Expected a numeric build number") unless number.match?(/\A\d+\z/)
+    upload_to_app_store(
+      api_key: connect, app_identifier: "me.christophermark.whenintheworld",
+      app_version: get_version_number(xcodeproj: "World.xcodeproj", target: "World"),
+      build_number: number, skip_binary_upload: true, skip_metadata: true,
+      skip_screenshots: true, force: true, submit_for_review: true,
+      automatic_release: true, run_precheck_before_submit: false
+    )
+  end
+end
