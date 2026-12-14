@@ -38,7 +38,7 @@ for (day, hour) in [("15","9:00 AM"),("30","8:00 AM")] {
     precondition(Meeting.format(instant, zones[0], "h:mm a") == hour)
 }
 let message = Meeting.clipboardText(date("2026-12-31T18:00"), [zones[0], zones[5]].map { ($0, Meeting.name($0)) }, true)
-precondition(message.contains("Dec 31, 2026 at 10:00") && message.contains("Jan 1, 2027 at 03:00"))
+precondition(message.contains("10:00 · Thu, Dec 31, 2026") && message.contains("03:00 · Fri, Jan 1, 2027"))
 precondition(Meeting.name(zones[0]) == "U.S. Pacific")
 precondition(message.contains("U.S. Pacific") && message.contains("Japan"))
 print("Time conversion checks passed")
@@ -47,7 +47,7 @@ let chengdu = directory.search("  CHENGdu ").first!
 precondition(chengdu.name == "Chengdu" && chengdu.region == "Sichuan" && chengdu.country == "CN")
 precondition(chengdu.zone.identifier == "Asia/Shanghai")
 precondition(Meeting.format(winter, chengdu.zone, "HH:mm") == "20:00")
-precondition(Meeting.clipboardText(winter, [(chengdu.zone, chengdu.name)], true) == "Chengdu (UTC+8)\nSun, Dec 13, 2026 at 20:00")
+precondition(Meeting.clipboardText(winter, [(chengdu.zone, chengdu.name)], true) == "20:00 · Sun, Dec 13, 2026\nChengdu")
 precondition(directory.search("Zurich").first?.name == "Zürich")
 precondition(directory.search("Portland").filter { $0.name == "Portland" }.count > 1)
 precondition(directory.search("Beijing").first?.zone == chengdu.zone)
@@ -102,11 +102,11 @@ precondition(Meeting.duration(1800) == "30m")
 precondition(Meeting.comparison(winter, from: zones[0], to: kathmandu, title: "Kathmandu") == "Kathmandu is 13h 45m ahead")
 let exactCopy = Meeting.clipboardText(date("2026-12-31T15:00"), [(zones[0], "U.S. Pacific"), (zones[5], "Japan")], false)
 precondition(exactCopy == """
-U.S. Pacific (UTC−8)
-Thu, Dec 31, 2026 at 7:00 AM
+7:00 AM · Thu, Dec 31, 2026
+U.S. Pacific
 
-Japan (UTC+9)
-Fri, Jan 1, 2027 at 12:00 AM
+12:00 AM · Fri, Jan 1, 2027
+Japan
 """, exactCopy)
 precondition(Meeting.format(winter, Meeting.utc, "h:mm a") == "12:00 PM")
 precondition(Meeting.format(date("2028-02-29T00:00"), Meeting.utc, "HH:mm") == "00:00")
