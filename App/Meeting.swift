@@ -48,6 +48,12 @@ enum Meeting {
         return formatter.string(from: date)
     }
 
+    static func comparison(_ date: Date, from top: TimeZone, to bottom: TimeZone) -> String {
+        let delta = bottom.secondsFromGMT(for: date) - top.secondsFromGMT(for: date)
+        guard delta != 0 else { return "Same local time" }
+        return name(bottom) + " is " + duration(delta) + (delta > 0 ? " ahead" : " behind")
+    }
+
     static func duration(_ seconds: Int) -> String {
         let minutes = abs(seconds) / 60
         return [minutes >= 60 ? "\(minutes / 60)h" : "", minutes % 60 > 0 ? "\(minutes % 60)m" : ""]

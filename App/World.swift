@@ -149,15 +149,17 @@ struct Planner: View {
     }
 
     private func difference(_ date: Date, _ a: TimeZone, _ b: TimeZone) -> some View {
-        let delta = b.secondsFromGMT(for: date) - a.secondsFromGMT(for: date)
-        return HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Rectangle().fill(.quaternary).frame(height: 1)
-            Text(delta == 0 ? "Same time" : Meeting.duration(delta) + (delta > 0 ? " ahead" : " behind"))
-                .fixedSize().font(.subheadline.weight(.medium))
+            Text(Meeting.comparison(date, from: a, to: b))
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             Button { (top, bottom) = (bottom, top) } label: {
                 Image(systemName: "arrow.up.arrow.down").font(.subheadline.bold())
                     .frame(width: 38,height: 38).background(.white, in: Circle()).padding(3)
-            }.accessibilityLabel("Swap time zones")
+            }.fixedSize().layoutPriority(2).accessibilityLabel("Swap time zones")
             Rectangle().fill(.quaternary).frame(height: 1)
         }.padding(.vertical, 5)
     }

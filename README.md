@@ -2,7 +2,7 @@
 
 A two-clock iPhone app for planning a call across time zones. Native SwiftUI, iOS 17+, no account, network, or location access required.
 
-<img src="preview.png" width="300" alt="U.S. Pacific evening alongside the following morning in Switzerland">
+<img src="preview.png" width="300" alt="Swiss morning with U.S. Pacific nine hours behind">
 
 ## Plan a call
 
@@ -34,7 +34,11 @@ The first invocation saves those identifiers under ignored `.build/`. The script
 
 Run `scripts/test` for the Foundation conversion suite. Select an English-language iPhone simulator in Xcode and press Command-U for the edit, copy and settings persistence test.
 
-## Distribution
+## Upload to TestFlight from this Mac
+
+Run `scripts/testflight` after `scripts/phone`, or pass your Apple team ID as the first argument. The command runs conversion checks, archives the current working tree, and uploads through the account signed into Xcode. Xcode manages signing and build numbers. Apple processes the build before it becomes available in TestFlight. This command leaves App Review submission and tester invitations untouched.
+
+## GitHub distribution
 
 GitHub Actions runs time checks and an unsigned release build for pull requests and main. Signing is isolated to the release job on main. Apple Developer Program membership is required for distribution.
 
