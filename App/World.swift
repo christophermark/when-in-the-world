@@ -101,7 +101,7 @@ struct Planner: View {
                         card(date, bottom, height, false)
                         Spacer(minLength: 24)
                         Button {
-                            UIPasteboard.general.string = Meeting.proposal(date, [(a, title(top)), (b, title(bottom))], military)
+                            UIPasteboard.general.string = Meeting.clipboardText(date, [(a, title(top)), (b, title(bottom))], military)
                             copied = true
                         } label: {
                             Label(copied ? "Times copied" : "Copy both times",
