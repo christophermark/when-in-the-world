@@ -161,6 +161,20 @@ final class PlannerTests: XCTestCase {
         XCTAssertFalse(zone.label.contains("Chengdu"))
     }
 
+    func testCopyBothTimesOmitsCalendarYear() {
+        let app = launch("Asia/Tokyo", at: "2026-12-31T15:00:00Z")
+        app.buttons["Copy both times"].tap()
+        let confirmation = app.buttons["Times copied"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 2))
+        XCTAssertEqual(confirmation.value as? String, """
+        12:00 AM · Fri, Jan 1
+        Japan
+
+        7:00 AM · Thu, Dec 31
+        U.S. Pacific
+        """)
+    }
+
     func testPlanCall() {
         let app = launch()
         let clock = app.buttons["bottomTime"]

@@ -110,6 +110,11 @@ struct Planner: View {
                                 .frame(maxWidth: .infinity, minHeight: 58)
                                 .background(Color.ink, in: Capsule())
                         }
+                        #if DEBUG
+                        // The simulator runner cannot read another app's clipboard directly.
+                        .accessibilityValue(copied && ProcessInfo.processInfo.environment["PLANNER_UI_TEST"] == "1"
+                                            ? UIPasteboard.general.string ?? "" : "")
+                        #endif
                         .sensoryFeedback(.success, trigger: copied) { _, new in new }
                         .task(id: copied) {
                             guard copied else { return }
