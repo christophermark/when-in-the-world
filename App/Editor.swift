@@ -70,6 +70,7 @@ struct SettingsView: View {
     @Binding var saved: String
     @Binding var military: Bool
     let local: TimeZone
+    @State private var addingPlace = false
     @Environment(\.dismiss) private var dismiss
 
     private var ids: [String] { saved.split(separator: ",").map(String.init) }
@@ -93,8 +94,8 @@ struct SettingsView: View {
                             }
                         }.accessibilityLabel("Remove " + PlaceSearch.label(id))
                     }
-                    NavigationLink {
-                        PlaceSearch(saved: $saved, selecting: false) { _ in }
+                    Button {
+                        addingPlace = true
                     } label: { Label("Add city or country", systemImage: "plus") }
                 } header: { Text("Shortlist") } footer: {
                     Text("Your local zone appears once in the picker, even if it’s saved here.")
@@ -102,6 +103,12 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .toolbar { Button("Done") { dismiss() } }
+            .sheet(isPresented: $addingPlace) {
+                NavigationStack {
+                    PlaceSearch(saved: $saved, selecting: false) { _ in }
+                        .toolbar { Button("Cancel") { addingPlace = false } }
+                }
+            }
         }
     }
 }
